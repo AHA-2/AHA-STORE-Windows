@@ -1,0 +1,41 @@
+{
+  "author": "AHA STORE",
+  "build": {
+    "appId": "com.alhemdani.ahastore.windows",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "nsis": {
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "AHA-STORE-Setup.exe",
+      "oneClick": false
+    },
+    "portable": {
+      "artifactName": "AHA-STORE.exe"
+    },
+    "productName": "AHA STORE",
+    "win": {
+      "icon": "build/icon.ico",
+      "requestedExecutionLevel": "requireAdministrator",
+      "target": [
+        "portable"
+      ]
+    }
+  },
+  "description": "تطبيق ويندوز متكامل لمتجر الحمداني AHA STORE: المتجر ومشاركة USB وقارئ Fastboot",
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "license": "UNLICENSED",
+  "main": "src/main.js",
+  "name": "aha-store-windows",
+  "private": true,
+  "scripts": {
+    "build": "electron-builder --win portable --x64",
+    "build:installer": "electron-builder --win nsis --x64",
+    "start": "electron ."
+  },
+  "version": "0.2.0"
+}
