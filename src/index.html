@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>AHA STORE - متجر الحمداني</title>
+<style>
+  * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, sans-serif; }
+  body { margin:0; background:#0a1128; color:#eef2ff; height:100vh; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; gap:16px; padding:12px 20px; background:#0d1738; border-bottom:1px solid #22306b; }
+  .logo { font-size:26px; font-weight:800; color:#f5c518; text-shadow:0 0 14px rgba(245,197,24,.55); letter-spacing:1px; }
+  .logo small { display:block; font-size:11px; color:#aab6e8; letter-spacing:3px; }
+  nav { display:flex; gap:8px; margin-inline-start:auto; }
+  nav button { background:#16235a; color:#dbe4ff; border:1px solid #2b3d8f; padding:10px 20px; border-radius:12px; cursor:pointer; font-size:15px; }
+  nav button.active { background:#7c5cff; color:#fff; border-color:#7c5cff; }
+  main { flex:1; overflow:hidden; }
+  section { display:none; height:100%; }
+  section.active { display:block; }
+  webview { width:100%; height:100%; }
+  .panel { padding:24px; overflow-y:auto; height:100%; }
+  .card { background:#101c47; border:1px solid #24357e; border-radius:16px; padding:20px; margin-bottom:18px; }
+  h2 { margin:0 0 8px; color:#f5c518; }
+  p.hint { color:#aab6e8; margin:0 0 16px; line-height:1.8; }
+  .btn { background:#7c5cff; color:#fff; border:none; padding:11px 22px; border-radius:12px; cursor:pointer; font-size:15px; }
+  .btn.secondary { background:#16235a; border:1px solid #2b3d8f; color:#dbe4ff; }
+  .btn:disabled { opacity:.5; cursor:wait; }
+  pre { background:#0a1128; border:1px solid #22306b; border-radius:12px; padding:14px; direction:ltr; text-align:left; white-space:pre-wrap; min-height:60px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  input { background:#0a1128; border:1px solid #2b3d8f; color:#fff; border-radius:12px; padding:11px 14px; font-size:15px; min-width:260px; }
+  .msg { margin-top:14px; padding:12px 16px; border-radius:12px; display:none; line-height:1.8; }
+  .msg.ok { display:block; background:#0e3b2e; border:1px solid #1f7a5c; }
+  .msg.err { display:block; background:#3b1220; border:1px solid #8f2b47; }
+  table { width:100%; border-collapse:collapse; margin-top:12px; }
+  td, th { border-bottom:1px solid #22306b; padding:10px; text-align:right; }
+  .sn { font-size:20px; font-weight:700; color:#f5c518; direction:ltr; display:inline-block; }
+  .admin-bar { margin:0 0 16px; padding:12px 16px; border-radius:12px; line-height:1.8; display:none; }
+  .admin-bar.ok { display:block; background:#0e3b2e; border:1px solid #1f7a5c; }
+  .admin-bar.err { display:block; background:#3b1220; border:1px solid #8f2b47; }
+  .device { background:#0d1738; border:1px solid #2b3d8f; border-radius:14px; padding:16px; margin-top:12px; }
+  .device .label { font-size:18px; font-weight:800; color:#f5c518; }
+  .device .orig { direction:ltr; text-align:left; color:#dbe4ff; margin-top:4px; word-break:break-word; }
+  .device .meta { color:#aab6e8; margin-top:6px; line-height:1.9; }
+  .device .meta b { color:#eef2ff; direction:ltr; display:inline-block; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:999px; font-size:13px; border:1px solid #2b3d8f; background:#16235a; }
+  .badge.shared { background:#0e3b2e; border-color:#1f7a5c; }
+  details { margin-top:14px; }
+  summary { cursor:pointer; color:#aab6e8; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">AHA<small>STORE</small></div>
+  <nav>
+    <button data-tab="store" class="active">المتجر</button>
+    <button data-tab="usb">مشاركة USB</button>
+    <button data-tab="fastboot">Fastboot Reader</button>
+  </nav>
+</header>
+<main>
+  <section id="tab-store" class="active">
+    <webview src="https://ahastore.pages.dev/" partition="persist:aha-store"></webview>
+  </section>
+
+  <section id="tab-usb">
+    <div class="panel">
+      <div class="card">
+        <h2>مشاركة USB عن بُعد</h2>
+        <p class="hint">وصّل الجهاز بالكيبل، ثم اضغط «قراءة المنافذ». ستظهر المنافذ بأسمائها الواضحة مصنّفة (MTK وPreloader وCOM وFastboot وADB وQualcomm EDL 9008 وغيرها) مع اسم الجهاز الأصلي، فشارك منفذ جهازك بضغطة زر دون الحاجة إلى PowerShell. بعد المشاركة يقرأ فريق المتجر جهازك عبر ZeroTier ويكمل خدمة FRP أو Flash عن بُعد.</p>
+        <div id="admin-bar" class="admin-bar"></div>
+        <div class="row">
+          <button class="btn" id="usb-refresh">قراءة المنافذ</button>
+          <button class="btn secondary" id="zt-check">فحص حالة ZeroTier</button>
+        </div>
+        <div id="usb-msg" class="msg"></div>
+        <div id="usb-devices"></div>
+        <details>
+          <summary>عرض القراءة الخام من usbipd</summary>
+          <pre id="usb-output">لم تُقرأ المنافذ بعد.</pre>
+        </details>
+        <div class="row" style="margin-top:14px">
+          <input id="busid" placeholder="أو أدخل رقم المنفذ BUSID يدوياً مثال: 2-3" dir="ltr">
+          <button class="btn" id="usb-share">مشاركة المنفذ</button>
+          <button class="btn secondary" id="usb-unshare">إلغاء المشاركة</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>حالة ZeroTier</h2>
+        <pre id="zt-output">اضغط «فحص حالة ZeroTier» لعرض الحالة والشبكات المتصلة.</pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-fastboot">
+    <div class="panel">
+      <div class="card">
+        <h2>Fastboot Reader - أجهزة Honor</h2>
+        <p class="hint">أدخل الجهاز وضع Fastboot ووصّله بالكيبل، ثم اضغط «قراءة معلومات الجهاز» لعرض الرقم التسلسلي SN وبقية المعلومات، وانسخه وأرسله للمتجر للحصول على FRP Key.</p>
+        <div class="row">
+          <button class="btn" id="fb-read">قراءة معلومات الجهاز</button>
+          <button class="btn secondary" id="fb-copy" disabled>نسخ SN</button>
+        </div>
+        <div id="fb-msg" class="msg"></div>
+        <table id="fb-table" style="display:none">
+          <tr><th>الرقم التسلسلي SN</th><td><span class="sn" id="fb-sn"></span></td></tr>
+          <tr><th>الموديل</th><td id="fb-product" dir="ltr"></td></tr>
+          <tr><th>إصدار البوتلودر</th><td id="fb-bootloader" dir="ltr"></td></tr>
+          <tr><th>الحماية</th><td id="fb-secure" dir="ltr"></td></tr>
+          <tr><th>حالة الفتح</th><td id="fb-unlocked" dir="ltr"></td></tr>
+        </table>
+      </div>
+      <div class="card">
+        <h2>فتح FRP بالكود</h2>
+        <p class="hint">الصق FRP Key الذي استلمته من المتجر واضغط «إرسال أمر الفتح». إذا كان الكود صحيحاً والجهاز بالوضع المناسب تتم العملية، وإلا تظهر رسالة خطأ.</p>
+        <div class="row">
+          <input id="frp-key" placeholder="FRP Key" dir="ltr">
+          <button class="btn" id="fb-unlock">إرسال أمر الفتح</button>
+        </div>
+        <div id="frp-msg" class="msg"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+  document.querySelectorAll('nav button').forEach((b) => {
+    b.onclick = () => {
+      document.querySelectorAll('nav button').forEach((x) => x.classList.remove('active'));
+      document.querySelectorAll('section').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      document.getElementById('tab-' + b.dataset.tab).classList.add('active');
+    };
+  });
+
+  function showMsg(id, ok, text) {
+    const el = document.getElementById(id);
+    el.className = 'msg ' + (ok ? 'ok' : 'err');
+    el.textContent = text;
+  }
+
+  async function refreshAdminBar() {
+    try {
+      const a = await window.aha.adminStatus();
+      const bar = document.getElementById('admin-bar');
+      bar.className = 'admin-bar ' + (a.admin ? 'ok' : 'err');
+      bar.textContent = (a.admin ? '🛡️ ' : '⚠️ ') + a.message;
+      return a.admin;
+    } catch (_) { return false; }
+  }
+  refreshAdminBar();
+
+  function renderDevices(devices) {
+    const wrap = document.getElementById('usb-devices');
+    wrap.textContent = '';
+    if (!devices || !devices.length) {
+      wrap.innerHTML = '<p class="hint">لا توجد أجهزة USB موصولة ظاهرة. وصّل الجهاز بالكيبل وتأكد من التعريفات وصلاحيات المشرف ثم أعد القراءة.</p>';
+      return;
+    }
+    devices.forEach((d) => {
+      const card = document.createElement('div');
+      card.className = 'device';
+      const label = document.createElement('div');
+      label.className = 'label';
+      label.textContent = d.label;
+      const orig = document.createElement('div');
+      orig.className = 'orig';
+      orig.textContent = d.name;
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.innerHTML = 'المنفذ BUSID: <b></b> · المعرّف VID:PID: <b></b>' +
+        (d.com ? ' · المنفذ التسلسلي: <b></b>' : '') +
+        ' · الحالة: <span class="badge' + (d.shared ? ' shared' : '') + '"></span>';
+      const bs = meta.querySelectorAll('b');
+      bs[0].textContent = d.busId;
+      bs[1].textContent = d.vidPid;
+      if (d.com && bs[2]) bs[2].textContent = d.com;
+      meta.querySelector('.badge').textContent = d.stateAr + ' (' + d.state + ')';
+      const row = document.createElement('div');
+      row.className = 'row';
+      row.style.marginTop = '12px';
+      const shareBtn = document.createElement('button');
+      shareBtn.className = 'btn';
+      shareBtn.textContent = d.shared ? 'مشارك حالياً' : 'مشاركة هذا المنفذ';
+      shareBtn.disabled = d.shared;
+      shareBtn.onclick = async () => {
+        shareBtn.disabled = true;
+        const r = await window.aha.usbShare(d.busId);
+        showMsg('usb-msg', r.ok, r.message);
+        document.getElementById('usb-refresh').click();
+      };
+      const unshareBtn = document.createElement('button');
+      unshareBtn.className = 'btn secondary';
+      unshareBtn.textContent = 'إلغاء المشاركة';
+      unshareBtn.disabled = !d.shared;
+      unshareBtn.onclick = async () => {
+        unshareBtn.disabled = true;
+        const r = await window.aha.usbUnshare(d.busId);
+        showMsg('usb-msg', r.ok, r.message);
+        document.getElementById('usb-refresh').click();
+      };
+      row.appendChild(shareBtn);
+      row.appendChild(unshareBtn);
+      card.appendChild(label);
+      card.appendChild(orig);
+      card.appendChild(meta);
+      card.appendChild(row);
+      wrap.appendChild(card);
+    });
+  }
+
+  document.getElementById('usb-refresh').onclick = async (e) => {
+    e.target.disabled = true;
+    await refreshAdminBar();
+    const r = await window.aha.usbList();
+    e.target.disabled = false;
+    if (r.missing) return showMsg('usb-msg', false, r.message + ' ثبّته ثم أعد المحاولة.');
+    document.getElementById('usb-output').textContent = r.raw || 'لا توجد أجهزة موصولة.';
+    renderDevices(r.devices);
+    showMsg('usb-msg', r.ok, r.ok
+      ? 'تمت قراءة المنافذ بأسمائها. اختر منفذ جهازك واضغط «مشاركة هذا المنفذ».'
+      : 'تعذرت قراءة المنافذ. تأكد من صلاحيات المشرف ومن تثبيت usbipd-win.');
+  };
+
+  document.getElementById('usb-share').onclick = async () => {
+    const busId = document.getElementById('busid').value.trim();
+    const r = await window.aha.usbShare(busId);
+    showMsg('usb-msg', r.ok, r.message);
+  };
+
+  document.getElementById('usb-unshare').onclick = async () => {
+    const busId = document.getElementById('busid').value.trim();
+    const r = await window.aha.usbUnshare(busId);
+    showMsg('usb-msg', r.ok, r.message);
+  };
+
+  document.getElementById('zt-check').onclick = async () => {
+    const r = await window.aha.zerotier();
+    document.getElementById('zt-output').textContent =
+      r.missing ? r.message : ((r.info || '') + '\n' + (r.networks || '')).trim();
+  };
+
+  let currentSn = '';
+  document.getElementById('fb-read').onclick = async (e) => {
+    e.target.disabled = true;
+    const dev = await window.aha.fastbootDevices();
+    if (dev.missing) { e.target.disabled = false; return showMsg('fb-msg', false, dev.message); }
+    if (!dev.devices || !dev.devices.length) {
+      e.target.disabled = false;
+      return showMsg('fb-msg', false, 'لا يوجد جهاز بوضع Fastboot. تأكد من الوضع والكيبل والتعريفات.');
+    }
+    const r = await window.aha.fastbootInfo();
+    e.target.disabled = false;
+    if (!r.ok) return showMsg('fb-msg', false, r.message);
+    currentSn = r.info.serialno;
+    document.getElementById('fb-sn').textContent = currentSn;
+    document.getElementById('fb-product').textContent = r.info.product || '-';
+    document.getElementById('fb-bootloader').textContent = r.info['version-bootloader'] || '-';
+    document.getElementById('fb-secure').textContent = r.info.secure || '-';
+    document.getElementById('fb-unlocked').textContent = r.info.unlocked || '-';
+    document.getElementById('fb-table').style.display = 'table';
+    document.getElementById('fb-copy').disabled = false;
+    showMsg('fb-msg', true, 'تمت قراءة الجهاز بنجاح. انسخ SN وأرسله للمتجر للحصول على FRP Key.');
+  };
+
+  document.getElementById('fb-copy').onclick = async () => {
+    await window.aha.copy(currentSn);
+    showMsg('fb-msg', true, 'تم نسخ SN: ' + currentSn);
+  };
+
+  document.getElementById('fb-unlock').onclick = async (e) => {
+    e.target.disabled = true;
+    const r = await window.aha.frpUnlock(document.getElementById('frp-key').value);
+    e.target.disabled = false;
+    showMsg('frp-msg', r.ok, r.message);
+  };
+</script>
+</body>
+</html>
